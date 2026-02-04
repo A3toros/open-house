@@ -23,8 +23,13 @@ type StyleMeta = {
   caption?: string
 }
 
+type ModeType = 'single' | 'group'
+
 const FutureProfession = () => {
   useClearLocalStorage(['future-profession-storage'])
+
+  const [mode, setMode] = useState<ModeType>('single')
+  const [textInput, setTextInput] = useState('')
 
   // Voice challenge state
   const { isRecording, startRecording, stopRecording } = useRecorder()
@@ -74,6 +79,33 @@ const FutureProfession = () => {
     )
   }, [fire])
 
+  const handleSubmitText = useCallback(async () => {
+    if (!textInput.trim()) return
+    
+    setIsAnalyzing(true)
+    setErrorMessage(undefined)
+    startCelebration()
+
+    try {
+      const response = await apiClient.post<{
+        transcript: string
+        analysis: VoiceAnalysis
+      }>('/voice-challenge', {
+        transcript: textInput,
+        mode,
+      })
+
+      setTranscript(response.transcript || textInput)
+      setAnalysis(response.analysis || null)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to submit text')
+      setCelebrationStage('idle')
+      clearTimers()
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }, [textInput, mode, startCelebration])
+
   const finalizeRecording = useCallback(async () => {
     if (hasSentRef.current) return
     hasSentRef.current = true
@@ -87,6 +119,7 @@ const FutureProfession = () => {
         analysis: VoiceAnalysis
       }>('/voice-challenge', {
         audioBlob: base64,
+        mode,
       })
 
       setTranscript(response.transcript)
@@ -99,7 +132,7 @@ const FutureProfession = () => {
     } finally {
       setIsAnalyzing(false)
     }
-  }, [stopRecording, startCelebration])
+  }, [stopRecording, startCelebration, mode])
 
   const handleRecord = async () => {
     setTranscript(undefined)
@@ -110,6 +143,21 @@ const FutureProfession = () => {
     clearTimers()
     await startRecording()
   }
+
+  // Reset state when switching modes
+  useEffect(() => {
+    setTranscript(undefined)
+    setAnalysis(null)
+    setTextInput('')
+    setProfession('Future Innovator')
+    setErrorMessage(undefined)
+    setCelebrationStage('idle')
+    clearTimers()
+    // Reset photo state
+    setImageUrl(undefined)
+    setStyledUrl(undefined)
+    setStyleMeta(undefined)
+  }, [mode])
 
   useEffect(() => {
     if (analysis?.profession_en) {
@@ -200,6 +248,7 @@ const FutureProfession = () => {
         photoDataUrl: imageUrl,
         profession,
         style,
+        mode,
       })
 
       setStyledUrl(response.styledImageUrl)
@@ -249,6 +298,7 @@ const FutureProfession = () => {
     setEmailStatus(undefined)
     setEmail('')
     setIsModalOpen(false)
+    setTextInput('')
   }
 
   return (
@@ -257,6 +307,30 @@ const FutureProfession = () => {
       subtitle="Record a self-intro, get an AI profession prediction, then generate a portrait with that role."
     >
       <div className="space-y-6 rounded-3xl border border-[#11E0FF]/30 bg-[#1E2A49] p-6">
+        {/* Mode Tabs */}
+        <div className="flex justify-center gap-4 border-b border-[#11E0FF]/20 pb-4">
+          <button
+            onClick={() => setMode('single')}
+            className={`rounded-full px-8 py-2 font-bold transition-all ${
+              mode === 'single'
+                ? 'bg-white text-[#1E2A49] shadow-[0_0_15px_rgba(255,255,255,0.4)] scale-105'
+                : 'bg-white/10 text-white/70 hover:bg-white/20'
+            }`}
+          >
+            👤 Single Student
+          </button>
+          <button
+            onClick={() => setMode('group')}
+            className={`rounded-full px-8 py-2 font-bold transition-all ${
+              mode === 'group'
+                ? 'bg-white text-[#1E2A49] shadow-[0_0_15px_rgba(255,255,255,0.4)] scale-105'
+                : 'bg-white/10 text-white/70 hover:bg-white/20'
+            }`}
+          >
+            👥 Group / Team
+          </button>
+        </div>
+
         {/* Voice Challenge Section */}
         <section className="space-y-4 rounded-2xl border border-[#11E0FF]/20 bg-[#1C2340] p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -293,6 +367,27 @@ const FutureProfession = () => {
               </button>
             )}
           </div>
+
+          {/* Text Input - Hide when recording */}
+          {!isRecording && (
+            <div className="mt-4 flex flex-col gap-3">
+               <textarea
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  placeholder="Type about yourself (colors, food, games)..."
+                  className="w-full rounded-xl border-2 border-[#11E0FF]/30 bg-[#1E2A49] px-4 py-3 text-white placeholder:text-white/50 focus:border-[#11E0FF] focus:outline-none focus:ring-2 focus:ring-[#11E0FF]/20"
+                  rows={2}
+                />
+                <button
+                  onClick={handleSubmitText}
+                  disabled={!textInput.trim() || isAnalyzing}
+                  className="rounded-xl border-2 border-[#11E0FF]/50 bg-[#11E0FF]/20 px-6 py-3 font-semibold text-[#11E0FF] transition hover:bg-[#11E0FF]/30 hover:shadow-[0_0_20px_rgba(17,224,255,0.5)] disabled:opacity-50"
+                  style={{ textShadow: '0 0 8px rgba(17, 224, 255, 0.6)' }}
+                >
+                  {isAnalyzing ? 'Processing…' : 'Submit Text'}
+                </button>
+            </div>
+          )}
 
           <AnimatePresence mode="wait">
             {celebrationStage === 'praise' && (

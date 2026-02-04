@@ -15,25 +15,38 @@ exports.handler = async (event) => {
     })
     const {
       audioBlob,
+      transcript,
       mimeType = 'audio/webm',
       visitorId = null,
       sessionId = null,
+      mode = 'single',
       prompt = 'Introduce yourself, the things you like, and what you dream of doing.',
     } = body
 
-    if (!audioBlob) return badRequest('audioBlob is required')
+    if (!audioBlob && !transcript) return badRequest('audioBlob or transcript is required')
     debug.log('Received voice challenge payload', {
       hasAudio: Boolean(audioBlob),
+      hasTranscript: Boolean(transcript),
       mimeType,
       visitorId,
       sessionId,
+      mode,
     })
 
-    const transcriptResult = await transcribeAudio(audioBlob, mimeType)
+    let transcriptResult
+    if (audioBlob) {
+      transcriptResult = await transcribeAudio(audioBlob, mimeType)
+    } else {
+      transcriptResult = { text: transcript }
+    }
+
     debug.log('Transcription complete', {
       transcriptLength: transcriptResult?.text?.length || 0,
     })
 
+    const targetAudience = mode === 'group' ? 'group of kids' : 'kid'
+    const pronoun = mode === 'group' ? 'their' : 'the student'
+    
     const completion = await chatCompletion(
       {
         model: 'anthropic/claude-3-haiku',
@@ -41,14 +54,14 @@ exports.handler = async (event) => {
         messages: [
           {
             role: 'user',
-            content: `You are a friendly bilingual (EN+TH) futurist counselor helping ESL kids imagine exciting FUTURE careers (think AI ethicist, space habitat guide, eco-drone pilot, metaverse teacher, etc.).
+            content: `You are a friendly bilingual (EN+TH) futurist counselor helping ESL ${targetAudience} imagine exciting FUTURE careers (think AI ethicist, space habitat guide, eco-drone pilot, metaverse teacher, etc.).
 Keep responses SHORT, simple, and forward-looking.
 
 Return STRICT JSON with keys:
 - compliment: single celebratory word (Great!, Awesome!, Perfect!, Impressive!, Wow!)
 - profession_en: probable FUTURE profession in English (max 5 words, must feel futuristic/forward-looking)
 - profession_th: same profession translated into Thai
-- reason_en: one short sentence (max 18 words) explaining why this future job matches the student
+- reason_en: one short sentence (max 18 words) explaining why this future job matches ${pronoun}
 - reason_th: same reasoning in Thai, short and positive
 
 Transcript: """${transcriptResult.text}"""`,

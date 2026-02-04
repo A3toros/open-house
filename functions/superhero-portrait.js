@@ -8,7 +8,7 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body || '{}')
-    const { photoDataUrl, transcript, characterType = 'superhero', style = '', sessionId = null, visitorId = null } = body
+    const { photoDataUrl, transcript, characterType = 'superhero', mode = 'single', style = '', sessionId = null, visitorId = null } = body
 
     if (!photoDataUrl || typeof photoDataUrl !== 'string') {
       return badRequest('photoDataUrl is required')
@@ -46,12 +46,18 @@ exports.handler = async (event) => {
     console.log('[superhero-portrait] Style mapping:', { requested: style, validStyle, stylePrompt: stylePrompt.substring(0, 100) })
 
     // First, analyze the transcript to extract character name and superpowers
-    console.log('[superhero-portrait] Analyzing transcript for character type:', characterType)
+    console.log('[superhero-portrait] Analyzing transcript for character type:', characterType, 'mode:', mode)
+    
+    const subject = mode === 'group' ? "group of students'" : "student's"
+    const subjectNoun = mode === 'group' ? "group" : "student"
+    const nameType = mode === 'group' ? "superhero team name" : "superhero name"
+    const villainNameType = mode === 'group' ? "super villain team name" : "super villain name"
+
     const analysisPrompt = characterType === 'superhero'
-      ? `Analyze this student's speech about their good qualities: "${transcript}"
+      ? `Analyze this ${subject} speech about their good qualities: "${transcript}"
 
 Based on their qualities, create:
-1. A creative superhero name (kid-friendly, 1-3 words)
+1. A creative ${nameType} (kid-friendly, 1-3 words)
 2. 3-5 superpowers that match their qualities (each 1-4 words, fun and appropriate for kids)
 3. A brief description (1-2 sentences)
 
@@ -61,10 +67,10 @@ Return ONLY valid JSON:
   "superpowers": ["power1", "power2", "power3"],
   "description": "string"
 }`
-      : `Analyze this student's speech about their bad qualities: "${transcript}"
+      : `Analyze this ${subject} speech about their bad qualities: "${transcript}"
 
 Based on their qualities, create:
-1. A creative super villain name (kid-friendly, 1-3 words, not scary)
+1. A creative ${villainNameType} (kid-friendly, 1-3 words, not scary)
 2. 3-5 "villain powers" that match their qualities (each 1-4 words, fun and appropriate for kids, like "Mischief Master" or "Gadget Creator")
 3. A brief description (1-2 sentences, playful not scary)
 
@@ -110,10 +116,12 @@ Return ONLY valid JSON:
 
     // Create the image generation prompt - realistic portrait style like photo-booth
     const characterTypeText = characterType === 'superhero' ? 'superhero' : 'super villain'
-    const imagePrompt = `Generate a realistic portrait showing this person as a ${characterTypeText} named "${analysis.characterName}". Style: ${stylePrompt}. Keep facial features recognizable and realistic. The portrait should be photorealistic, not cartoon or illustration. Show the person wearing ${characterType === 'superhero' ? 'heroic' : 'villainous'} costume and accessories appropriate for a ${characterTypeText}, but maintain realistic photography quality. Return the image URL only.`
+    const subjectDesc = mode === 'group' ? 'group of students' : 'person'
+    const wearDesc = mode === 'group' ? 'the group wearing' : 'the person wearing'
+    const imagePrompt = `Generate a realistic portrait showing this ${subjectDesc} as a ${characterTypeText} ${mode === 'group' ? 'team' : ''} named "${analysis.characterName}". Style: ${stylePrompt}. Keep facial features recognizable and realistic. The portrait should be photorealistic, not cartoon or illustration. Show ${wearDesc} ${characterType === 'superhero' ? 'heroic' : 'villainous'} costumes and accessories appropriate for a ${characterTypeText}, but maintain realistic photography quality. Return the image URL only.`
 
     // Generate image - try primary model first, then fallback
-    const models = ['google/gemini-2.5-flash-image-preview', 'stability/illustration-diffusion']
+    const models = ['google/gemini-2.5-flash-image', 'stability/stable-diffusion-xl']
     let imageResponse
     let lastError
     let usedModel

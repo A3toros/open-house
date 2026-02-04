@@ -9,8 +9,8 @@ export const activityModels: Record<string, ActivityModelConfig> = {
     fallback: 'anthropic/claude-3-haiku',
   },
   'photo-booth': {
-    primary: 'google/gemini-2.5-flash-image-preview',
-    fallback: 'stability/illustration-diffusion',
+    primary: 'google/gemini-2.5-flash-image',
+    fallback: 'stability/stable-diffusion-xl',
   },
   'story-forge': {
     primary: 'anthropic/claude-3-haiku',

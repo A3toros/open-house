@@ -8,7 +8,7 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body || '{}')
-    const { photoDataUrl, profession = 'Future explorer', style = 'Neon sci-fi', sessionId = null, visitorId = null } = body
+    const { photoDataUrl, profession = 'Future explorer', style = 'Neon sci-fi', mode = 'single', sessionId = null, visitorId = null } = body
 
     if (!photoDataUrl || typeof photoDataUrl !== 'string') {
       return badRequest('photoDataUrl is required')
@@ -31,10 +31,11 @@ exports.handler = async (event) => {
     const stylePrompt = styleInstructions[style] || styleInstructions['Studio Portrait']
 
     // Create the image generation prompt - direct and simple, request URL only
-    const imagePrompt = `Generate a realistic portrait showing this child as an adult (age 25-35) working as a ${profession}. Style: ${stylePrompt}. Keep facial features recognizable. Return the image URL only.`
+    const subject = mode === 'group' ? 'group of children' : 'child'
+    const imagePrompt = `Generate a realistic portrait showing this ${subject} as adult (age 25-35) working as a ${profession}. Style: ${stylePrompt}. Keep facial features recognizable. Return the image URL only.`
 
     // Generate image - try primary model first, then fallback
-    const models = ['google/gemini-2.5-flash-image-preview', 'stability/illustration-diffusion']
+    const models = ['google/gemini-2.5-flash-image', 'stability/stable-diffusion-xl']
     let imageResponse
     let lastError
     let usedModel
@@ -338,7 +339,7 @@ exports.handler = async (event) => {
       const textResponse = choice?.message?.content
       if (typeof textResponse === 'string' && textResponse.length > 0) {
         console.error('[photo-booth] Response is text, not image:', textResponse.substring(0, 500))
-        throw new Error('The model returned text instead of an image. This model may not support image generation. Try using a different model like stability/stable-diffusion-xl or stability/illustration-diffusion.')
+        throw new Error('The model returned text instead of an image. This model may not support image generation. Try using a different model like stability/stable-diffusion-xl.')
       }
       
       console.error('[photo-booth] No image URL found in response. Full response:', JSON.stringify(imageResponse, null, 2))

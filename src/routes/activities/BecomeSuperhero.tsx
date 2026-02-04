@@ -26,12 +26,14 @@ type StyleMeta = {
 }
 
 type TabType = 'superhero' | 'villain'
+type ModeType = 'single' | 'group'
 
 const BecomeSuperhero = () => {
   useClearLocalStorage([STORAGE_KEY])
 
   // Tab state
   const [activeTab, setActiveTab] = useState<TabType>('superhero')
+  const [mode, setMode] = useState<ModeType>('single')
 
   // Voice recording state
   const { isRecording, startRecording, stopRecording } = useRecorder()
@@ -61,11 +63,12 @@ const BecomeSuperhero = () => {
   const [emailStatus, setEmailStatus] = useState<string>()
   const [availableCameras, setAvailableCameras] = useState<MediaDeviceInfo[]>([])
   const [selectedCameraId, setSelectedCameraId] = useState<string>('')
+  const [textInput, setTextInput] = useState('')
 
-  const clearTimers = () => {
+  const clearTimers = useCallback(() => {
     timers.current.forEach((id) => window.clearTimeout(id))
     timers.current = []
-  }
+  }, [])
 
   const startCelebration = useCallback(() => {
     clearTimers()
@@ -77,7 +80,43 @@ const BecomeSuperhero = () => {
         setCelebrationStage('done')
       }, 2000),
     )
-  }, [fire])
+  }, [fire, clearTimers])
+
+  const handleSubmitText = useCallback(async () => {
+    if (!textInput.trim()) return
+    
+    setIsAnalyzing(true)
+    setErrorMessage(undefined)
+    startCelebration()
+
+    try {
+      const response = await apiClient.post<{
+        transcript: string
+        analysis: SuperheroAnalysis
+      }>('/voice-challenge', {
+        transcript: textInput,
+      })
+
+      const text = response.transcript || textInput
+      setTranscript(text)
+      setAnalysis(response.analysis || null)
+      
+      // Store transcript in cache
+      const cached = readLocalJson<{ superhero?: string; villain?: string }>(STORAGE_KEY, {})
+      if (activeTab === 'superhero') {
+        cached.superhero = text
+      } else {
+        cached.villain = text
+      }
+      writeLocalJson(STORAGE_KEY, cached)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to submit text')
+      setCelebrationStage('idle')
+      clearTimers()
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }, [textInput, activeTab, startCelebration, clearTimers])
 
   const finalizeRecording = useCallback(async () => {
     if (hasSentRef.current) return
@@ -137,6 +176,7 @@ const BecomeSuperhero = () => {
       setTranscript(undefined)
     }
     setAnalysis(null)
+    setTextInput('')
     // Reset style when switching tabs
     setStyle('')
   }, [activeTab])
@@ -251,6 +291,7 @@ const BecomeSuperhero = () => {
         photoDataUrl: imageUrl,
         transcript: transcriptToUse,
         characterType: activeTab, // 'superhero' or 'villain'
+        mode, // 'single' or 'group'
         style,
       })
 
@@ -299,6 +340,7 @@ const BecomeSuperhero = () => {
     // Reset all state to initial values
     setTranscript(undefined)
     setAnalysis(null)
+    setTextInput('')
     setErrorMessage(undefined)
     setIsAnalyzing(false)
     setCelebrationStage('idle')
@@ -352,6 +394,30 @@ const BecomeSuperhero = () => {
       subtitle="Record your qualities, take a photo, and become a superhero or super villain with AI-generated superpowers!"
     >
       <div className="space-y-6 rounded-3xl border border-[#11E0FF]/30 bg-[#1E2A49] p-6">
+        {/* Mode Tabs */}
+        <div className="flex justify-center gap-4 border-b border-[#11E0FF]/20 pb-4">
+          <button
+            onClick={() => setMode('single')}
+            className={`rounded-full px-8 py-2 font-bold transition-all ${
+              mode === 'single'
+                ? 'bg-white text-[#1E2A49] shadow-[0_0_15px_rgba(255,255,255,0.4)] scale-105'
+                : 'bg-white/10 text-white/70 hover:bg-white/20'
+            }`}
+          >
+            👤 Single Student
+          </button>
+          <button
+            onClick={() => setMode('group')}
+            className={`rounded-full px-8 py-2 font-bold transition-all ${
+              mode === 'group'
+                ? 'bg-white text-[#1E2A49] shadow-[0_0_15px_rgba(255,255,255,0.4)] scale-105'
+                : 'bg-white/10 text-white/70 hover:bg-white/20'
+            }`}
+          >
+            👥 Group / Team
+          </button>
+        </div>
+
         {/* Tabs */}
         <div className="flex gap-6 border-b border-[#11E0FF]/20 pb-4">
           <button
@@ -436,6 +502,35 @@ const BecomeSuperhero = () => {
               </button>
             )}
           </div>
+
+          {/* Text Input - Hide when recording */}
+          {!isRecording && (
+            <div className="mt-4 flex flex-col gap-3">
+               <textarea
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  placeholder={activeTab === 'superhero' ? "Type your good qualities..." : "Type your bad qualities..."}
+                  className={`w-full rounded-xl border-2 px-4 py-3 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 ${
+                    activeTab === 'superhero'
+                      ? 'border-[#11E0FF]/30 bg-[#1E2A49] focus:border-[#11E0FF] focus:ring-[#11E0FF]/20'
+                      : 'border-red-500/30 bg-[#1E2A49] focus:border-red-500 focus:ring-red-500/20'
+                  }`}
+                  rows={2}
+                />
+                <button
+                  onClick={handleSubmitText}
+                  disabled={!textInput.trim() || isAnalyzing}
+                  className={`rounded-xl border-2 px-6 py-3 font-semibold transition disabled:opacity-50 ${
+                    activeTab === 'superhero'
+                      ? 'bg-[#11E0FF]/20 border-[#11E0FF]/50 text-[#11E0FF] hover:bg-[#11E0FF]/30 hover:shadow-[0_0_20px_rgba(17,224,255,0.5)]'
+                      : 'bg-red-500/20 border-red-500/50 text-red-400 hover:bg-red-500/30 hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]'
+                  }`}
+                  style={activeTab === 'superhero' ? { textShadow: '0 0 8px rgba(17, 224, 255, 0.6)' } : { textShadow: '0 0 8px rgba(239, 68, 68, 0.6)' }}
+                >
+                  {isAnalyzing ? 'Processing…' : 'Submit Text'}
+                </button>
+            </div>
+          )}
 
           <AnimatePresence mode="wait">
             {celebrationStage === 'praise' && (
