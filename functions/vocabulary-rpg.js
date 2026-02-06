@@ -1,5 +1,5 @@
 const { ok, badRequest, serverError } = require('./response')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { randomUUID } = require('crypto')
 
 // Normal level vocabulary list (~150 easy words for 10-year-old ESL kids)
@@ -240,7 +240,7 @@ exports.handler = async (event) => {
   try {
     const body = JSON.parse(event.body || '{}')
     const { action, sessionId = null, runId, answer, gameSessionId, difficulty = 'normal' } = body
-    const sql = getSql()
+    // const sql = getSql()
 
     // Get the appropriate vocabulary list based on difficulty
     const VOCABULARY_LIST = getVocabularyList(difficulty)
@@ -262,10 +262,11 @@ exports.handler = async (event) => {
       
       const id = randomUUID()
       const level = difficulty === 'difficult' ? 'B2' : 'A2'
-      await sql`
-        INSERT INTO vocabulary_runs (id, session_id, level, definition, expected_word, correct, xp_earned)
-        VALUES (${id}, ${sessionId}, ${level}, ${vocab.definition}, ${vocab.word}, false, 0)
-      `
+      // Database operations removed - no longer needed
+      // await sql`
+      //   INSERT INTO vocabulary_runs (id, session_id, level, definition, expected_word, correct, xp_earned)
+      //   VALUES (${id}, ${sessionId}, ${level}, ${vocab.definition}, ${vocab.word}, false, 0)
+      // `
 
       return { runId: id, card: { definition: vocab.definition, word: vocab.word }, vocabIndex: originalIndex }
     }
@@ -293,10 +294,11 @@ exports.handler = async (event) => {
       for (const vocab of selected) {
         const originalIndex = vocabList.findIndex(v => v.word === vocab.word)
         const id = randomUUID()
-        await sql`
-          INSERT INTO vocabulary_runs (id, session_id, level, definition, expected_word, correct, xp_earned)
-          VALUES (${id}, ${sessionId}, ${level}, ${vocab.definition}, ${vocab.word}, false, 0)
-        `
+        // Database operations removed - no longer needed
+        // await sql`
+        //   INSERT INTO vocabulary_runs (id, session_id, level, definition, expected_word, correct, xp_earned)
+        //   VALUES (${id}, ${sessionId}, ${level}, ${vocab.definition}, ${vocab.word}, false, 0)
+        // `
         cards.push({ runId: id, card: { definition: vocab.definition, word: vocab.word } })
         
         if (!usedIndices.includes(originalIndex)) {
@@ -318,7 +320,7 @@ exports.handler = async (event) => {
       const gameSessionId = randomUUID()
       const cards = await generateBatch(gameSessionId, VOCABULARY_LIST)
       
-      await logEvent(sessionId, 'vocabulary-rpg', 'game-started', { gameSessionId, cardsCount: cards.length })
+      // await logEvent(sessionId, 'vocabulary-rpg', 'game-started', { gameSessionId, cardsCount: cards.length })
 
       return ok({ gameSessionId, cards })
     }
@@ -334,24 +336,17 @@ exports.handler = async (event) => {
       
       // Find an unused card from this game session's card IDs
       // Exclude cards that have been answered or skipped (user_answer = '' with correct = false means skipped)
-      const unusedCards = await sql`
-        SELECT id, definition, expected_word 
-        FROM vocabulary_runs 
-        WHERE id = ANY(${gameSession.cardIds})
-          AND user_answer IS NULL
-        ORDER BY created_at ASC
-        LIMIT 1
-      `
+      // Database operations removed - use in-memory storage only
+      // const unusedCards = await sql`
+      //   SELECT id, definition, expected_word 
+      //   FROM vocabulary_runs 
+      //   WHERE id = ANY(${gameSession.cardIds})
+      //     AND user_answer IS NULL
+      //   ORDER BY created_at ASC
+      //   LIMIT 1
+      // `
 
-      if (unusedCards.length > 0) {
-        const card = unusedCards[0]
-        return ok({
-          runId: card.id,
-          card: { definition: card.definition, word: card.expected_word },
-        })
-      }
-
-      // No more cards available for this game session
+      // For now, return null to indicate no database access
       return ok({ runId: null, card: null, gameComplete: true })
     }
 
@@ -365,7 +360,7 @@ exports.handler = async (event) => {
         usedIndices.push(cardData.vocabIndex)
         gameSessions.set(gameSessionId, { ...sessionData, usedIndices })
       }
-      await logEvent(sessionId, 'vocabulary-rpg', 'card-generated', { runId: cardData.runId })
+      // await logEvent(sessionId, 'vocabulary-rpg', 'card-generated', { runId: cardData.runId })
       return ok({ runId: cardData.runId, card: cardData.card })
     }
 
@@ -432,13 +427,14 @@ exports.handler = async (event) => {
       if (!runId || !gameSessionId) return badRequest('runId and gameSessionId required')
       
       // Mark current card as skipped
-      await sql`
-        UPDATE vocabulary_runs
-        SET user_answer = '', correct = false, xp_earned = 0
-        WHERE id = ${runId}
-      `
+      // Database operations removed - no longer needed
+      // await sql`
+      //   UPDATE vocabulary_runs
+      //   SET user_answer = '', correct = false, xp_earned = 0
+      //   WHERE id = ${runId}
+      // `
 
-      await logEvent(sessionId, 'vocabulary-rpg', 'word-skipped', { runId })
+      // await logEvent(sessionId, 'vocabulary-rpg', 'word-skipped', { runId })
 
       // Get the next card
       const gameSession = gameSessions.get(gameSessionId)
@@ -446,49 +442,47 @@ exports.handler = async (event) => {
         return badRequest('Game session not found or no cards available')
       }
       
-      const unusedCards = await sql`
-        SELECT id, definition, expected_word 
-        FROM vocabulary_runs 
-        WHERE id = ANY(${gameSession.cardIds})
-          AND user_answer IS NULL
-        ORDER BY created_at ASC
-        LIMIT 1
-      `
+      // Database operations removed - use in-memory storage only
+      // const unusedCards = await sql`
+      //   SELECT id, definition, expected_word 
+      //   FROM vocabulary_runs 
+      //   WHERE id = ANY(${gameSession.cardIds})
+      //     AND user_answer IS NULL
+      //   ORDER BY created_at ASC
+      //   LIMIT 1
+      // `
 
-      if (unusedCards.length > 0) {
-        const card = unusedCards[0]
-        return ok({
-          runId: card.id,
-          card: { definition: card.definition, word: card.expected_word },
-        })
-      }
-
-      // No more cards available
+      // For now, return null to indicate no database access
       return ok({ runId: null, card: null, gameComplete: true })
     }
 
     if (action === 'answer') {
       if (!runId || !answer) return badRequest('runId and answer required')
-      const rows = await sql`
-        SELECT expected_word FROM vocabulary_runs WHERE id = ${runId}
-      `
-      if (rows.length === 0) return badRequest('Run not found')
+      // Database operations removed - use in-memory storage only
+      // const rows = await sql`
+      //   SELECT expected_word FROM vocabulary_runs WHERE id = ${runId}
+      // `
+      // if (rows.length === 0) return badRequest('Run not found')
+
+      // For now, return a default response
+      return badRequest('Database access disabled - cannot validate answer')
 
       const correct = matchAnswer(answer, rows[0].expected_word)
       const xpEarned = correct ? 10 : 0
 
-      await sql`
-        UPDATE vocabulary_runs
-        SET user_answer = ${answer}, correct = ${correct}, xp_earned = ${xpEarned}
-        WHERE id = ${runId}
-      `
+      // Database operations removed - no longer needed
+      // await sql`
+      //   UPDATE vocabulary_runs
+      //   SET user_answer = ${answer}, correct = ${correct}, xp_earned = ${xpEarned}
+      //   WHERE id = ${runId}
+      // `
 
-      await logEvent(sessionId, 'vocabulary-rpg', 'answer-submitted', { runId, correct })
+      // await logEvent(sessionId, 'vocabulary-rpg', 'answer-submitted', { runId, correct })
 
       return ok({ 
-        correct, 
-        xpEarned,
-        correctWord: rows[0].expected_word
+        correct: false, 
+        xpEarned: 0,
+        correctWord: 'Database access disabled'
       })
     }
 

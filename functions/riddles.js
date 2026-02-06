@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { transcribeAudio } = require('./assemblyai')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { randomUUID } = require('crypto')
 
 // Pre-defined riddles with answers
@@ -173,7 +173,7 @@ exports.handler = async (event) => {
   try {
     const body = JSON.parse(event.body || '{}')
     const { action, sessionId = null, attempt, audioBlob, gameSessionId, currentRiddleIndex } = body
-    const sql = getSql()
+    // const sql = getSql()
 
     if (action === 'start-game') {
       const newGameSessionId = randomUUID()
@@ -189,10 +189,10 @@ exports.handler = async (event) => {
       const firstRiddleIndex = selectedIndices[0]
       const firstRiddle = RIDDLES[firstRiddleIndex]
       
-      await logEvent(sessionId, 'riddles', 'game-started', { 
-        gameSessionId: newGameSessionId,
-        selectedIndices,
-      })
+      // await logEvent(sessionId, 'riddles', 'game-started', { 
+      //   gameSessionId: newGameSessionId,
+      //   selectedIndices,
+      // })
 
       return ok({
         gameSessionId: newGameSessionId,
@@ -231,13 +231,13 @@ exports.handler = async (event) => {
       const nextIndex = currentRiddleIndex + 1
       const hasNext = nextIndex < 5
       
-      await logEvent(sessionId, 'riddles', 'answer-submitted', {
-        gameSessionId,
-        currentRiddleIndex,
-        actualRiddleIndex,
-        correct,
-        attempt,
-      })
+      // await logEvent(sessionId, 'riddles', 'answer-submitted', {
+      //   gameSessionId,
+      //   currentRiddleIndex,
+      //   actualRiddleIndex,
+      //   correct,
+      //   attempt,
+      // })
 
       let nextRiddle = null
       if (hasNext) {
@@ -261,7 +261,7 @@ exports.handler = async (event) => {
       if (gameSessionId) {
         // Clear session data
         gameSessions.delete(gameSessionId)
-        await logEvent(sessionId, 'riddles', 'game-ended', { gameSessionId })
+        // await logEvent(sessionId, 'riddles', 'game-ended', { gameSessionId })
       }
       return ok({ message: 'Game ended' })
     }

@@ -1,6 +1,6 @@
 const fetch = (...args) => import('node-fetch').then(({ default: fetch }) => fetch(...args))
 const crypto = require('crypto')
-const { getSql } = require('./db')
+// const { getSql } = require('./db')
 
 // Model configuration (inlined to avoid bundling issues)
 const activityModels = {
@@ -64,31 +64,19 @@ const hashPayload = (payload) =>
 
 const getCacheEntry = async (requestHash) => {
   try {
-    const sql = getSql()
-    const rows = await sql`
-      SELECT payload, created_at
-      FROM ai_cache
-      WHERE request_hash = ${requestHash}
-        AND created_at > now() - interval '30 minutes'
-    `
-    return rows[0]
+    // Database operations removed - cache disabled
+    return null // Cache disabled
   } catch (error) {
     console.error('Cache get error (non-fatal):', error.message)
-    return null // Return null on cache error, function will continue without cache
+    return null
   }
 }
 
 const setCacheEntry = async (requestHash, activitySlug, payload) => {
   try {
-    const sql = getSql()
-    await sql`
-      INSERT INTO ai_cache (request_hash, activity_slug, payload)
-      VALUES (${requestHash}, ${activitySlug}, ${JSON.stringify(payload)})
-      ON CONFLICT (request_hash) DO UPDATE SET payload = ${JSON.stringify(payload)}, created_at = now()
-    `
+    // Database operations removed - cache disabled
   } catch (error) {
     console.error('Cache set error (non-fatal):', error.message)
-    // Don't throw - cache is optional, function should continue
   }
 }
 

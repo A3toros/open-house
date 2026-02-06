@@ -1,6 +1,10 @@
 -- EP & AI – Empowering Future Minds
 -- Neon Postgres schema (run separately via user)
+-- 
+-- DATABASE DISABLED - No longer needed
+-- All database operations have been removed from the application
 
+/*
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS visitors (
@@ -176,4 +180,5 @@ SELECT
 FROM sessions s
 JOIN activity_events a ON a.session_id = s.id
 LEFT JOIN visitors v ON v.id = s.visitor_id;
+*/
 

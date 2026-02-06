@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { logEvent } = require('./db')
+// const { logEvent } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -28,7 +28,7 @@ exports.handler = async (event) => {
 
     const newEnding = completion?.choices?.[0]?.message?.content?.trim() || ''
 
-    await logEvent(sessionId, 'story-forge', 'ending-variant', { mood })
+    // await logEvent(sessionId, 'story-forge', 'ending-variant', { mood })
 
     return ok({ ending: newEnding })
   } catch (error) {

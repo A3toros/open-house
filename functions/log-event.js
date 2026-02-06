@@ -1,5 +1,5 @@
 const { ok, badRequest, serverError } = require('./response')
-const { logEvent } = require('./db')
+// const { logEvent } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -12,8 +12,9 @@ exports.handler = async (event) => {
       return badRequest('sessionId, activitySlug, and eventType are required')
     }
 
-    await logEvent(sessionId, activitySlug, eventType, payload || {})
-    return ok({ logged: true })
+    // Database operations removed - logging disabled
+    // await logEvent(sessionId, activitySlug, eventType, payload || {})
+    return ok({ logged: false, message: 'Database logging disabled' })
   } catch (error) {
     console.error('log-event error', error)
     return serverError('Failed to log event', error.message)

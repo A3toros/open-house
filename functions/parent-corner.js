@@ -1,23 +1,24 @@
 const { ok, serverError } = require('./response')
-const { getSql } = require('./db')
+// const { getSql } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
 
   try {
-    const sql = getSql()
-    let tips = []
+    // Database operations removed - use default tips only
+    // const sql = getSql()
+    // let tips = []
 
-    try {
-      tips = await sql`
-        SELECT title, description
-        FROM parent_corner
-        ORDER BY sort_order NULLS LAST, created_at DESC
-        LIMIT 6
-      `
-    } catch {
-      tips = []
-    }
+    // try {
+    //   tips = await sql`
+    //     SELECT title, description
+    //     FROM parent_corner
+    //     ORDER BY sort_order NULLS LAST, created_at DESC
+    //     LIMIT 6
+    //   `
+    // } catch {
+    //   tips = []
+    // }
 
     if (tips.length === 0) {
       tips = [

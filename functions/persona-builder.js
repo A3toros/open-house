@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -80,19 +80,23 @@ Return JSON with keys: name, description, greeting, conversationStyle.`,
       }
     }
 
-    const sql = getSql()
-    const inserted = await sql`
-      INSERT INTO personas (session_id, persona_spec, conversation_log)
-      VALUES (${sessionId}, ${JSON.stringify(persona)}, ${JSON.stringify([])})
-      RETURNING id
-    `
+    // Database operations removed - no longer needed
+    // const sql = getSql()
+    // const inserted = await sql`
+    //   INSERT INTO personas (session_id, persona_spec, conversation_log)
+    //   VALUES (${sessionId}, ${JSON.stringify(persona)}, ${JSON.stringify([])})
+    //   RETURNING id
+    // `
 
-    const personaId = inserted[0].id
+    // const personaId = inserted[0].id
 
-    await logEvent(sessionId, 'persona-builder', 'persona-created', {
-      visitorId,
-      personaId,
-    })
+    // await logEvent(sessionId, 'persona-builder', 'persona-created', {
+    //   visitorId,
+    //   personaId,
+    // })
+
+    // For now, return a default persona ID
+    const personaId = 'default-persona-' + Date.now()
 
     return ok({ personaId, persona })
   } catch (error) {

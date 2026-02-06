@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { transcribeAudio } = require('./assemblyai')
 
 exports.handler = async (event) => {
@@ -43,7 +43,7 @@ exports.handler = async (event) => {
         )
 
         const newStory = completion?.choices?.[0]?.message?.content?.trim() || story
-        await logEvent(sessionId, 'story-forge', 'ending-changed', { mood })
+        // await logEvent(sessionId, 'story-forge', 'ending-changed', { mood })
 
         return ok({ story: newStory })
       } catch (error) {
@@ -82,21 +82,22 @@ exports.handler = async (event) => {
       storyPayload = { story: rawContent, grammarTips: [], writingTips: [] }
     }
 
-    const sql = getSql()
-    await sql`
-      INSERT INTO stories (session_id, genre, traits, plot, base_story, ending_variations, grammar_tips)
-      VALUES (
-        ${sessionId},
-        ${genre},
-        ${traits},
-        ${plot},
-        ${storyPayload.story || ''},
-        ${JSON.stringify([])},
-        ${JSON.stringify(storyPayload.grammarTips || [])}
-      )
-    `
+    // Database operations removed - no longer needed
+    // const sql = getSql()
+    // await sql`
+    //   INSERT INTO stories (session_id, genre, traits, plot, base_story, ending_variations, grammar_tips)
+    //   VALUES (
+    //     ${sessionId},
+    //     ${genre},
+    //     ${traits},
+    //     ${plot},
+    //     ${storyPayload.story || ''},
+    //     ${JSON.stringify([])},
+    //     ${JSON.stringify(storyPayload.grammarTips || [])}
+    //   )
+    // `
 
-    await logEvent(sessionId, 'story-forge', 'story-generated', { genre, traits, plot })
+    // await logEvent(sessionId, 'story-forge', 'story-generated', { genre, traits, plot })
 
     return ok({
       story: storyPayload.story,

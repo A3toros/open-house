@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer')
 const { ok, badRequest, serverError } = require('./response')
-const { logEvent } = require('./db')
+// const { logEvent } = require('./db')
 
 const GMAIL_USER = process.env.GMAIL_USER
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD
@@ -207,7 +207,7 @@ exports.handler = async (event) => {
     const info = await transporter.sendMail(mailOptions)
     console.log('[send-photo-email] Email sent successfully:', info.messageId)
 
-    await logEvent(sessionId, 'photo-booth', 'email-sent', { email })
+    // await logEvent(sessionId, 'photo-booth', 'email-sent', { email })
 
     return ok({ delivered: true })
   } catch (error) {

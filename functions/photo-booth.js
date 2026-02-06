@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -358,17 +358,18 @@ exports.handler = async (event) => {
       lighting: style === 'Neon Glow' ? 'neon glow' : style === 'Comic-Book' ? 'dramatic comic lighting' : 'studio lighting',
     }
 
-    const sql = getSql()
-    await sql`
-      INSERT INTO photo_creations (session_id, profession, original_url, styled_url, email_sent)
-      VALUES (${sessionId}, ${profession}, ${null}, ${styledImageUrl}, false)
-    `
+    // Database operations removed - no longer needed
+    // const sql = getSql()
+    // await sql`
+    //   INSERT INTO photo_creations (session_id, profession, original_url, styled_url, email_sent)
+    //   VALUES (${sessionId}, ${profession}, ${null}, ${styledImageUrl}, false)
+    // `
 
-    await logEvent(sessionId, 'photo-booth', 'photo-generated', {
-      visitorId,
-      profession,
-      style,
-    })
+    // await logEvent(sessionId, 'photo-booth', 'photo-generated', {
+    //   visitorId,
+    //   profession,
+    //   style,
+    // })
 
     return ok({
       rawPhotoBytes: photoBuffer.length,

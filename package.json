@@ -11,7 +11,6 @@
     "generate-parent-corner-audio": "node scripts/generate-parent-corner-audio.js"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^0.10.1",
     "@tsparticles/basic": "^3.9.1",
     "@tsparticles/plugin-emitters": "^3.9.1",
     "@tsparticles/react": "^3.0.0",

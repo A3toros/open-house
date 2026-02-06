@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { transcribeAudio } = require('./assemblyai')
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -90,27 +90,12 @@ exports.handler = async (event, retryCount = 0) => {
       }
     }
 
-    const sql = getSql()
-    try {
-      await sql`
-        INSERT INTO culture_matches (session_id, thai_custom, global_custom, explanation, tts_audio_url)
-        VALUES (${sessionId}, ${resolvedCustom}, ${result.global_custom}, ${result.what_people_do || ''}, ${null})
-      `
-    } catch (dbError) {
-      console.error('Database insert failed:', dbError)
-      // Don't retry DB errors, just log and continue
-    }
-
-    try {
-      await logEvent(sessionId, 'culture-translator', 'match-generated', {
-        thaiCustom: resolvedCustom,
-        globalCustom: result.global_custom,
-      })
-    } catch (logError) {
-      console.error('Log event failed:', logError)
-      // Don't retry log errors, just continue
-    }
-
+    // Database operations removed - use in-memory storage only
+    // const sql = getSql()
+    // try {
+    //   await sql`
+    //     INSERT INTO culture_matches (session_id, thai_custom, global_custom, explanation, tts_audio_url)
+    //     VALUES (${sessionId}, ${resolvedCustom}, ${result.global_custom}, ${result.what_people_do || ''}, ${null})
     return ok({ match: result, transcript: resolvedCustom })
   } catch (error) {
     console.error('culture-translator error', error)

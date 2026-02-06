@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -11,14 +11,18 @@ exports.handler = async (event) => {
     const { personaId, message, sessionId = null } = body
     if (!personaId || !message) return badRequest('personaId and message are required')
 
-    const sql = getSql()
-    const rows = await sql`
-      SELECT persona_spec, conversation_log FROM personas WHERE id = ${personaId}
-    `
-    if (rows.length === 0) return badRequest('Persona not found')
+    // Database operations removed - use in-memory storage only
+    // const sql = getSql()
+    // const rows = await sql`
+    //   SELECT persona_spec, conversation_log FROM personas WHERE id = ${personaId}
+    // `
+    // if (rows.length === 0) return badRequest('Persona not found')
 
-    const persona = rows[0].persona_spec
-    const conversationLog = rows[0].conversation_log || []
+    // const persona = rows[0].persona_spec
+    // const conversationLog = rows[0].conversation_log || []
+
+    // For now, return a default response
+    return badRequest('Database access disabled - persona chat unavailable')
     const messages = [
       {
         role: 'system',

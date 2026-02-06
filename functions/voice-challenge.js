@@ -1,7 +1,7 @@
 const { ok, badRequest, serverError } = require('./response')
 const { transcribeAudio } = require('./assemblyai')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { createDebugger } = require('./debug')
 
 exports.handler = async (event) => {
@@ -85,35 +85,15 @@ Transcript: """${transcriptResult.text}"""`,
       }
     }
 
-    const sql = getSql()
-    await sql`
-      INSERT INTO voice_predictions (
-        session_id,
-        profession_en,
-        profession_th,
-        suggested_skills,
-        rubric,
-        overall_score
-      )
-      VALUES (
-        ${sessionId},
-        ${analysis.profession_en || null},
-        ${analysis.profession_th || null},
-        ${JSON.stringify([])},
-        ${JSON.stringify({
-          compliment: analysis.compliment || 'Great!',
-          reason_en: analysis.reason_en || null,
-          reason_th: analysis.reason_th || null,
-        })},
-        ${null}
-      )
-    `
+    // Database operations removed - no longer needed
+    // const sql = getSql()
+    // await sql`...`
 
-    await logEvent(sessionId, 'voice-challenge', 'analysis', {
-      visitorId,
-      profession_en: analysis.profession_en,
-      profession_th: analysis.profession_th,
-    })
+    // await logEvent(sessionId, 'voice-challenge', 'analysis', {
+    //   visitorId,
+    //   profession_en: analysis.profession_en,
+    //   profession_th: analysis.profession_th,
+    // })
 
     debug.log('Analysis ready', {
       profession_en: analysis.profession_en,

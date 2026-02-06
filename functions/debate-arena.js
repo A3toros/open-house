@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-const { getSql, logEvent } = require('./db')
+// const { getSql, logEvent } = require('./db')
 const { transcribeAudio } = require('./assemblyai')
 
 exports.handler = async (event) => {
@@ -58,13 +58,14 @@ Return JSON with keys:
       }
     }
 
-    const sql = getSql()
-    await sql`
-      INSERT INTO debate_sessions (session_id, prompt, student_summary, ai_feedback, rebuttal_audio_url, scores)
-      VALUES (${sessionId}, ${prompt}, ${resolvedTranscript}, ${JSON.stringify(result)}, ${null}, ${JSON.stringify(result.scores || {})})
-    `
+    // Database operations removed - use in-memory storage only
+    // const sql = getSql()
+    // await sql`
+    //   INSERT INTO debate_sessions (session_id, prompt, student_summary, ai_feedback, rebuttal_audio_url, scores)
+    //   VALUES (${sessionId}, ${prompt}, ${resolvedTranscript}, ${JSON.stringify(result)}, ${null}, ${JSON.stringify(result.scores || {})})
+    // `
 
-    await logEvent(sessionId, 'debate-arena', 'analysis', { prompt })
+    // await logEvent(sessionId, 'debate-arena', 'analysis', { prompt })
 
     return ok({ result, transcript: resolvedTranscript })
   } catch (error) {
