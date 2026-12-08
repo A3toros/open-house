@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { StarsBackground } from '../ui/stars-background'
-import { ShootingStars } from '../ui/shooting-stars'
+import { EcoBackdrop } from '../ui/EcoBackdrop'
 import { presentationSlides, type Slide } from './presentationSlides'
 
 interface PresentationModalProps {
@@ -280,29 +279,8 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
         exit={{ opacity: 0 }}
         transition={{ duration: 0.3 }}
       >
-        {/* Space sky background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0a0e27] via-[#1a1f3a] to-[#0a0e27]" />
-
-        {/* Stars overlay */}
-        <StarsBackground
-          starDensity={0.00015}
-          allStarsTwinkle={true}
-          twinkleProbability={0.7}
-          minTwinkleSpeed={0.5}
-          maxTwinkleSpeed={1}
-        />
-
-        {/* Shooting stars - only 1 at a time */}
-        <ShootingStars
-          minSpeed={10}
-          maxSpeed={30}
-          minDelay={2000}
-          maxDelay={4000}
-          starColor="#11E0FF"
-          trailColor="#2EB9DF"
-          starWidth={10}
-          starHeight={1}
-        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#F4F8EC] via-[#FFFEF8] to-[#F4F8EC]" />
+        <EcoBackdrop />
 
         {/* Audio element */}
         <audio
@@ -316,7 +294,7 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
         {/* Close button */}
         <motion.button
           onClick={onClose}
-          className="fixed top-4 right-4 z-50 p-3 rounded-full bg-[#1E2A49]/80 border border-[#11E0FF]/30 hover:border-[#11E0FF]/60 hover:bg-[#1E2A49] transition-colors backdrop-blur-sm"
+          className="fixed top-4 right-4 z-50 p-3 rounded-full bg-[#E8F3E4]/80 border border-[#1F7A38]/30 hover:border-[#1F7A38]/60 hover:bg-[#E8F3E4] transition-colors backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ 
             opacity: showControls ? 1 : 0,
@@ -331,7 +309,7 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
           aria-label="Close presentation"
         >
           <svg
-            className="w-6 h-6 text-[#11E0FF]"
+            className="w-6 h-6 text-[#1F7A38]"
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -348,7 +326,7 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
           {!showImage && currentSlide && (
             <motion.div
               key={`text-${currentSlideIndex}`}
-              className="fixed top-1/2 left-1/2 font-bold text-white drop-shadow-[0_0_20px_rgba(17,224,255,0.5)] text-center"
+              className="fixed top-1/2 left-1/2 font-bold text-[#1B3324] drop-shadow-[0_0_20px_rgba(31,122,56,0.5)] text-center"
               style={{ 
                 overflow: 'visible', 
                 background: 'transparent',
@@ -435,7 +413,7 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
 
         {/* Audio controls - centered, visible on mouse activity */}
         <motion.div
-          className="fixed bottom-4 z-50 flex items-center gap-4 p-4 rounded-xl bg-[#1E2A49]/80 border border-[#11E0FF]/30 backdrop-blur-sm"
+          className="fixed bottom-4 z-50 flex items-center gap-4 p-4 rounded-xl bg-[#E8F3E4]/80 border border-[#1F7A38]/30 backdrop-blur-sm"
           initial={{ opacity: 0, x: '-50%', y: 20 }}
           animate={{ 
             opacity: showControls ? 1 : 0,
@@ -452,13 +430,13 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
           {/* Mute button */}
           <motion.button
             onClick={handleToggleMute}
-            className="p-2 rounded-lg bg-[#1E2A49] border border-[#11E0FF]/30 hover:border-[#11E0FF]/60 hover:bg-[#1E2A49]/80 transition-colors"
+            className="p-2 rounded-lg bg-[#E8F3E4] border border-[#1F7A38]/30 hover:border-[#1F7A38]/60 hover:bg-[#E8F3E4]/80 transition-colors"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             aria-label={muted ? "Unmute audio" : "Mute audio"}
           >
             <svg
-              className="w-5 h-5 text-[#11E0FF]"
+              className="w-5 h-5 text-[#1F7A38]"
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -483,13 +461,13 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
           {/* Fullscreen button */}
           <motion.button
             onClick={handleToggleFullscreen}
-            className="p-2 rounded-lg bg-[#1E2A49] border border-[#11E0FF]/30 hover:border-[#11E0FF]/60 hover:bg-[#1E2A49]/80 transition-colors"
+            className="p-2 rounded-lg bg-[#E8F3E4] border border-[#1F7A38]/30 hover:border-[#1F7A38]/60 hover:bg-[#E8F3E4]/80 transition-colors"
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
             <svg
-              className="w-5 h-5 text-[#11E0FF]"
+              className="w-5 h-5 text-[#1F7A38]"
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -512,7 +490,7 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
           {/* Volume control */}
           <div className="flex items-center gap-2 min-w-[150px]">
             <svg
-              className="w-5 h-5 text-[#11E0FF] flex-shrink-0"
+              className="w-5 h-5 text-[#1F7A38] flex-shrink-0"
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -535,13 +513,13 @@ export const PresentationModal = ({ isOpen, onClose }: PresentationModalProps) =
               step="0.01"
               value={volume}
               onChange={handleVolumeChange}
-              className="flex-1 h-2 bg-[#1E2A49] rounded-lg appearance-none cursor-pointer"
+              className="flex-1 h-2 bg-[#E8F3E4] rounded-lg appearance-none cursor-pointer"
               style={{
-                background: `linear-gradient(to right, #11E0FF 0%, #11E0FF ${volume * 100}%, #1E2A49 ${volume * 100}%, #1E2A49 100%)`,
+                background: `linear-gradient(to right, #1F7A38 0%, #1F7A38 ${volume * 100}%, #E8F3E4 ${volume * 100}%, #E8F3E4 100%)`,
               }}
               aria-label="Volume control"
             />
-            <span className="text-sm text-white min-w-[35px] text-right">
+            <span className="text-sm text-[#1B3324] min-w-[35px] text-right">
               {Math.round(volume * 100)}%
             </span>
           </div>

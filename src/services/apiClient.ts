@@ -1,41 +1,73 @@
+import { AppError, appErrorFromCode, appErrorFromResponse, toAppError } from './appError'
+
 const DEFAULT_HEADERS = {
   'Content-Type': 'application/json',
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
+const DEFAULT_TIMEOUT_MS = 20000
+const GENERATE_TIMEOUT_MS = 120000
+
+const timeoutFor = (path: string) => (path.startsWith('/prompt-picture') ? GENERATE_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)
+
+const request = async <T>(path: string, init: RequestInit): Promise<T> => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw appErrorFromCode('NETWORK_OFFLINE')
+  }
+
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), timeoutFor(path))
+
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        ...DEFAULT_HEADERS,
+        ...init.headers,
+      },
+      signal: controller.signal,
+    })
+    return handleResponse<T>(response)
+  } catch (error) {
+    throw toAppError(error)
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
 
 export const apiClient = {
-  async get<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      method: 'GET',
-      headers: {
-        ...DEFAULT_HEADERS,
-        ...init?.headers,
-      },
-    })
-    return handleResponse<T>(response)
+  get<T>(path: string, init?: RequestInit): Promise<T> {
+    return request<T>(path, { ...init, method: 'GET' })
   },
 
-  async post<T>(path: string, body?: unknown, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${API_BASE}${path}`, {
+  post<T>(path: string, body?: unknown, init?: RequestInit): Promise<T> {
+    return request<T>(path, {
       ...init,
       method: 'POST',
-      headers: {
-        ...DEFAULT_HEADERS,
-        ...init?.headers,
-      },
       body: body ? JSON.stringify(body) : undefined,
     })
-    return handleResponse<T>(response)
+  },
+
+  delete<T>(path: string, init?: RequestInit): Promise<T> {
+    return request<T>(path, { ...init, method: 'DELETE' })
   },
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
-  const data = await response.json().catch(() => null)
+  const raw = await response.text()
+  let data: unknown = null
+  if (raw) {
+    try {
+      data = JSON.parse(raw)
+    } catch {
+      if (!response.ok) throw appErrorFromCode('BAD_RESPONSE', response.status)
+    }
+  }
   if (!response.ok) {
-    throw new Error((data as { message?: string })?.message ?? 'API error')
+    throw appErrorFromResponse(response.status, data)
   }
   return data as T
 }
 
+export const isUnauthorized = (error: unknown) => error instanceof AppError && error.status === 401

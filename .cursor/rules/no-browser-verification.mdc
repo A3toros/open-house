@@ -1,0 +1,12 @@
+---
+description: Do not spend tokens on browser automation. Verify with typecheck, API, and source review.
+alwaysApply: true
+---
+
+# No browser actions
+
+Do not open, lock, click, type, screenshot, snapshot, or otherwise drive a browser unless the user explicitly asks for a browser check in that turn.
+
+Verify UI and app changes with TypeScript, API calls, and source review. Report what was not checked in the browser.
+
+Do not launch Playwright, cursor-ide-browser, or computer-use tools for routine verification.

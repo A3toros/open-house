@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer')
 const { ok, badRequest, serverError } = require('./response')
+const { resolveImageBuffer } = require('./imageStore')
 // const { logEvent } = require('./db')
 
 const GMAIL_USER = process.env.GMAIL_USER
@@ -60,9 +61,9 @@ exports.handler = async (event) => {
     const isVillain = characterType === 'villain'
     
     // Color scheme: blue for hero, red for villain, cyan for regular
-    const primaryColor = isHero ? '#11E0FF' : isVillain ? '#EF4444' : '#11E0FF'
-    const secondaryColor = isHero ? '#4DD0E1' : isVillain ? '#DC2626' : '#FFB743'
-    const accentColor = isHero ? '#11E0FF' : isVillain ? '#EF4444' : '#FFB743'
+    const primaryColor = isHero ? '#5FCF78' : isVillain ? '#EF4444' : '#5FCF78'
+    const secondaryColor = isHero ? '#8FDB8A' : isVillain ? '#DC2626' : '#F2C14E'
+    const accentColor = isHero ? '#5FCF78' : isVillain ? '#EF4444' : '#F2C14E'
     
     // Email subject and caption
     const emailSubject = isSuperhero 
@@ -77,18 +78,16 @@ exports.handler = async (event) => {
       ? (isHero ? 'Your Superhero Name' : 'Your Super Villain Name')
       : 'Your Future Profession'
 
-    // Convert base64 to buffer for email attachment
     let imageBuffer = null
     let imageCid = null
-    if (styledImageUrl && styledImageUrl.startsWith('data:image')) {
+    if (styledImageUrl) {
       try {
-        // Extract base64 data from data URL
-        const base64Data = styledImageUrl.split(',')[1]
-        imageBuffer = Buffer.from(base64Data, 'base64')
+        const resolved = await resolveImageBuffer(styledImageUrl)
+        imageBuffer = resolved.buffer
         imageCid = `portrait-${Date.now()}`
-        console.log('[send-photo-email] Converted base64 to buffer, size:', imageBuffer.length)
+        console.log('[send-photo-email] Prepared image attachment, size:', imageBuffer.length)
       } catch (bufferError) {
-        console.error('[send-photo-email] Failed to convert base64 to buffer:', bufferError)
+        console.error('[send-photo-email] Failed to prepare image attachment:', bufferError)
       }
     }
 
@@ -100,8 +99,8 @@ exports.handler = async (event) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${emailTitle}</title>
 </head>
-<body style="margin: 0; padding: 0; background: linear-gradient(135deg, #10152A 0%, #1C2340 100%); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-  <div style="width: 100%; min-height: 100vh; padding: 60px 20px; background: linear-gradient(135deg, #10152A 0%, #1C2340 100%);">
+<body style="margin: 0; padding: 0; background: linear-gradient(135deg, #0C1611 0%, #163024 100%); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+  <div style="width: 100%; min-height: 100vh; padding: 60px 20px; background: linear-gradient(135deg, #0C1611 0%, #163024 100%);">
     
     <!-- Header -->
     <div style="text-align: center; margin-bottom: 50px;">
@@ -109,7 +108,7 @@ exports.handler = async (event) => {
         ${emailTitle}
       </h1>
       <p style="margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 18px;">
-        EP & AI – Empowering Future Minds
+        Greeniverse Eco-Campus Selfie Celebration
       </p>
     </div>
 

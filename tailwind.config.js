@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#4B6BFB',
-        accent: '#F97316',
-        midnight: '#0F172A',
-        sky: '#38BDF8',
+        primary: '#1F7A38',
+        accent: '#C99212',
+        midnight: '#E8F3E4',
+        sky: '#2B7FA3',
       },
       fontFamily: {
         display: ['Poppins', 'Inter', 'system-ui'],
@@ -17,4 +17,3 @@ export default {
   },
   plugins: [],
 }
-

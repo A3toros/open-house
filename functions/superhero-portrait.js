@@ -1,5 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
+const { saveGeneratedImage } = require('./imageStore')
 // const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
@@ -343,23 +344,17 @@ Return ONLY valid JSON:
       lighting: style === 'Neon Glow' ? 'neon glow' : style === 'Comic-Book' ? 'dramatic comic lighting' : 'studio lighting',
     }
 
-    // Database operations removed - no longer needed
-    // const sql = getSql()
-    // await sql`
-    //   INSERT INTO photo_creations (session_id, profession, original_url, styled_url, email_sent)
-    //   VALUES (${sessionId}, ${analysis.characterName || 'Superhero'}, ${null}, ${styledImageUrl}, false)
-    // `
-
-    // await logEvent(sessionId, 'superhero-portrait', 'portrait-generated', {
-    //   visitorId,
-    //   characterType,
-    //   characterName: analysis.characterName,
-    //   style,
-    // })
+    const saved = await saveGeneratedImage({
+      imageValue: styledImageUrl,
+      activitySlug: 'superhero-portrait',
+      prompt: analysis.characterName || characterType,
+      style,
+      sessionId,
+    })
 
     return ok({
       rawPhotoBytes: photoBuffer.length,
-      styledImageUrl,
+      styledImageUrl: saved.publicUrl,
       styleMeta,
       analysis,
     })

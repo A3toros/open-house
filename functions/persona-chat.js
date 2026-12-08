@@ -1,6 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
-// const { getSql, logEvent } = require('./db')
+const { getPersona, appendConversation } = require('./personaStore')
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return ok()
@@ -8,21 +8,14 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body || '{}')
-    const { personaId, message, sessionId = null } = body
+    const { personaId, message } = body
     if (!personaId || !message) return badRequest('personaId and message are required')
 
-    // Database operations removed - use in-memory storage only
-    // const sql = getSql()
-    // const rows = await sql`
-    //   SELECT persona_spec, conversation_log FROM personas WHERE id = ${personaId}
-    // `
-    // if (rows.length === 0) return badRequest('Persona not found')
+    const stored = getPersona(personaId)
+    if (!stored) return badRequest('Create a persona first')
 
-    // const persona = rows[0].persona_spec
-    // const conversationLog = rows[0].conversation_log || []
-
-    // For now, return a default response
-    return badRequest('Database access disabled - persona chat unavailable')
+    const persona = stored.persona
+    const conversationLog = stored.conversationLog || []
     const messages = [
       {
         role: 'system',
@@ -45,30 +38,21 @@ CRITICAL RULES - You are chatting with a 10-year-old child:
       {
         model: 'anthropic/claude-3-haiku',
         messages,
-        max_tokens: 50, // Limit response length to ~50 tokens (roughly 1-2 sentences)
+        max_tokens: 50,
       },
       { activitySlug: 'persona-chat', retries: 3 },
     )
 
     let reply = completion?.choices?.[0]?.message?.content?.trim() || persona.greeting || ''
-    
-    // Enforce maximum length: if reply is too long, truncate at first sentence or 100 characters
     if (reply.length > 100) {
       const firstSentence = reply.split(/[.!?]/)[0]
-      if (firstSentence && firstSentence.length <= 100) {
-        reply = firstSentence + '.'
-      } else {
-        reply = reply.substring(0, 97) + '...'
-      }
+      reply = firstSentence && firstSentence.length <= 100 ? `${firstSentence}.` : `${reply.substring(0, 97)}...`
     }
 
-    const updatedLog = [...conversationLog, { role: 'user', content: message }, { role: 'assistant', content: reply }]
-
-    await sql`
-      UPDATE personas SET conversation_log = ${JSON.stringify(updatedLog)} WHERE id = ${personaId}
-    `
-
-    await logEvent(sessionId, 'persona-chat', 'message', { personaId })
+    appendConversation(personaId, [
+      { role: 'user', content: message },
+      { role: 'assistant', content: reply },
+    ])
 
     return ok({ reply })
   } catch (error) {
@@ -76,4 +60,3 @@ CRITICAL RULES - You are chatting with a 10-year-old child:
     return serverError('Persona chat failed', error.message)
   }
 }
-

@@ -113,7 +113,7 @@ async function chatCompletion(payload, options = {}) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${OPENROUTER_API_KEY}`,
           'HTTP-Referer': process.env.URL || 'https://ep-open-house.netlify.app',
-          'X-Title': 'Mathayomwatsing EP Open House 2025',
+          'X-Title': 'Greeniverse Eco-Campus Open House 2026',
         },
         body: JSON.stringify(requestPayload),
       })

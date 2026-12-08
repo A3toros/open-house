@@ -12,6 +12,9 @@ export const activityModels: Record<string, ActivityModelConfig> = {
     primary: 'google/gemini-2.5-flash-image',
     fallback: 'stability/stable-diffusion-xl',
   },
+  'prompt-picture': {
+    primary: 'gpt-image-2.5-flare',
+  },
   'story-forge': {
     primary: 'anthropic/claude-3-haiku',
     fallback: 'mistralai/mistral-nemo-mini',

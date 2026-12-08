@@ -20,6 +20,9 @@ dist-ssr
 .env
 .env.*
 !*.example
+.kiosk-credentials.local
+data/generated
+!data/generated/.gitkeep
 
 # Netlify / local tooling
 .netlify
@@ -36,3 +39,7 @@ dist-ssr
 *.sw?
 # Local Netlify folder
 .netlify
+
+data/pg/
+data/pg.log
+data/pg-pass.local

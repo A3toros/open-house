@@ -1,5 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
+const { savePersona } = require('./personaStore')
 // const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
@@ -95,8 +96,8 @@ Return JSON with keys: name, description, greeting, conversationStyle.`,
     //   personaId,
     // })
 
-    // For now, return a default persona ID
     const personaId = 'default-persona-' + Date.now()
+    savePersona(personaId, persona)
 
     return ok({ personaId, persona })
   } catch (error) {

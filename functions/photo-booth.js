@@ -1,5 +1,6 @@
 const { ok, badRequest, serverError } = require('./response')
 const { chatCompletion } = require('./openrouter')
+const { saveGeneratedImage } = require('./imageStore')
 // const { getSql, logEvent } = require('./db')
 
 exports.handler = async (event) => {
@@ -358,23 +359,18 @@ exports.handler = async (event) => {
       lighting: style === 'Neon Glow' ? 'neon glow' : style === 'Comic-Book' ? 'dramatic comic lighting' : 'studio lighting',
     }
 
-    // Database operations removed - no longer needed
-    // const sql = getSql()
-    // await sql`
-    //   INSERT INTO photo_creations (session_id, profession, original_url, styled_url, email_sent)
-    //   VALUES (${sessionId}, ${profession}, ${null}, ${styledImageUrl}, false)
-    // `
-
-    // await logEvent(sessionId, 'photo-booth', 'photo-generated', {
-    //   visitorId,
-    //   profession,
-    //   style,
-    // })
+    const saved = await saveGeneratedImage({
+      imageValue: styledImageUrl,
+      activitySlug: 'photo-booth',
+      prompt: profession,
+      style,
+      sessionId,
+    })
 
     return ok({
       rawPhotoBytes: photoBuffer.length,
       profession,
-      styledImageUrl,
+      styledImageUrl: saved.publicUrl,
       styleMeta,
     })
   } catch (error) {

@@ -7,6 +7,10 @@ const activityModels = {
     primary: 'google/gemini-2.5-flash-image',
     fallback: 'stability/stable-diffusion-xl',
   },
+  'prompt-picture': {
+    primary: 'google/gemini-2.5-flash-image',
+    fallback: 'stability/stable-diffusion-xl',
+  },
   'story-forge': {
     primary: 'anthropic/claude-3-haiku',
     fallback: 'mistralai/mistral-nemo-mini',

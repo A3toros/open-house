@@ -1,0 +1,17 @@
+# Merge into live /etc/caddy/Caddyfile — do NOT replace the whole file.
+# Prefer: as root → bash /home/deploy/open-house/ops/contabo/install-open-house-caddy.sh
+# DNS: A mws.tutorcat.online → 62.146.236.84 (Cloudflare DNS only / grey cloud first).
+# Node already serves the built site, API, and signed-in media.
+
+mws.tutorcat.online {
+	encode gzip
+	reverse_proxy 127.0.0.1:8788 {
+		transport http {
+			read_timeout 600s
+			write_timeout 600s
+			dial_timeout 10s
+		}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+}
