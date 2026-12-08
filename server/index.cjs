@@ -101,9 +101,13 @@ const allowGenerate = (ip) => {
 }
 
 const safeJoin = (root, requestPath) => {
-  const decoded = decodeURIComponent(requestPath.split('?')[0])
+  // Strip leading slashes so path.resolve keeps `root` on Linux
+  // (absolute "/assets/..." would otherwise resolve to the filesystem root).
+  const decoded = decodeURIComponent(String(requestPath || '').split('?')[0])
+  const relative = decoded.replace(/^[/\\]+/, '')
+  if (!relative || relative.includes('\0')) return null
   const resolvedRoot = path.resolve(root)
-  const resolved = path.resolve(resolvedRoot, decoded)
+  const resolved = path.resolve(resolvedRoot, relative)
   const rootPrefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : resolvedRoot + path.sep
   if (resolved !== resolvedRoot && !resolved.startsWith(rootPrefix)) return null
   return resolved
@@ -226,7 +230,7 @@ const server = http.createServer(async (req, res) => {
     const publicFile = safeJoin(PUBLIC_DIR, pathname)
     if (pathname !== '/' && sendFile(res, publicFile)) return
 
-    const distFile = safeJoin(DIST_DIR, pathname === '/' ? '/index.html' : pathname)
+    const distFile = safeJoin(DIST_DIR, pathname === '/' ? 'index.html' : pathname)
     if (sendFile(res, distFile)) return
 
     const spa = path.join(DIST_DIR, 'index.html')
