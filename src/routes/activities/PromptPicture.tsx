@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ActivityLayout } from '../ActivityLayout'
 import { apiClient } from '../../services/apiClient'
 import { useClearLocalStorage } from '../../hooks/useClearLocalStorage'
+import { useAudio } from '../../contexts/AudioContext'
 import { GeneratedPictureWall } from '../../components/gallery/GeneratedPictureWall'
 import { PictureLightbox } from '../../components/gallery/PictureLightbox'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { appErrorFromCode, toAppError, type AppError } from '../../services/appError'
+import { toBase64 } from '../../utils/validators'
 
 type PictureOrientation = 'landscape' | 'portrait'
 
@@ -15,8 +17,20 @@ const ORIENTATIONS: Array<{ id: PictureOrientation; label: string }> = [
   { id: 'portrait', label: 'Portrait' },
 ]
 
+const MAX_PROMPT = 4000
+const MAX_RECORD_MS = 60000
+
+const mergeTranscript = (current: string, transcript: string) => {
+  const next = transcript.trim()
+  if (!next) return current
+  const existing = current.trim()
+  if (!existing) return next.slice(0, MAX_PROMPT)
+  return `${existing}\n${next}`.slice(0, MAX_PROMPT)
+}
+
 const PromptPicture = () => {
   useClearLocalStorage(['prompt-picture-storage'])
+  const audio = useAudio()
   const [prompt, setPrompt] = useState('')
   const [savedPrompt, setSavedPrompt] = useState('')
   const [orientation, setOrientation] = useState<PictureOrientation>('landscape')
@@ -24,10 +38,77 @@ const PromptPicture = () => {
   const [error, setError] = useState<AppError>()
   const [imageError, setImageError] = useState<AppError>()
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isTranscribing, setIsTranscribing] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const recordTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const finishingRef = useRef(false)
+
+  useEffect(() => {
+    return () => {
+      if (recordTimer.current !== null) window.clearTimeout(recordTimer.current)
+    }
+  }, [])
+
+  const finishRecording = async () => {
+    if (finishingRef.current) return
+    finishingRef.current = true
+
+    if (recordTimer.current !== null) {
+      window.clearTimeout(recordTimer.current)
+      recordTimer.current = null
+    }
+
+    setError(undefined)
+    setIsTranscribing(true)
+    try {
+      const blob = await audio.stopRecording()
+      if (!blob || blob.size === 0) {
+        setError(appErrorFromCode('AUDIO_MISSING'))
+        return
+      }
+
+      const audioBlob = await toBase64(blob)
+      const response = await apiClient.post<{ text: string }>('/transcribe', {
+        audioBlob,
+        mimeType: blob.type || 'audio/webm',
+      })
+      const text = String(response.text || '').trim()
+      if (!text) {
+        setError(appErrorFromCode('TRANSCRIBE_EMPTY'))
+        return
+      }
+      setPrompt((current) => mergeTranscript(current, text))
+    } catch (err) {
+      setError(toAppError(err))
+    } finally {
+      setIsTranscribing(false)
+      finishingRef.current = false
+      audio.reset()
+    }
+  }
+
+  const handleMicToggle = async () => {
+    if (isGenerating || isTranscribing) return
+    setError(undefined)
+
+    if (audio.isRecording) {
+      await finishRecording()
+      return
+    }
+
+    try {
+      await audio.startRecording()
+      recordTimer.current = window.setTimeout(() => {
+        void finishRecording()
+      }, MAX_RECORD_MS)
+    } catch {
+      setError(appErrorFromCode('MIC_PERMISSION_DENIED'))
+    }
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    if (audio.isRecording || isTranscribing) return
     setError(undefined)
     setImageError(undefined)
     if (!prompt.trim()) {
@@ -51,10 +132,17 @@ const PromptPicture = () => {
     }
   }
 
+  const micBusy = isGenerating || isTranscribing
+  const micLabel = audio.isRecording
+    ? 'Stop recording'
+    : isTranscribing
+      ? 'Listening…'
+      : 'Speak picture idea'
+
   return (
     <ActivityLayout
       title="Prompt Picture Studio"
-      subtitle="Type an idea and make a Greeniverse picture. No camera needed."
+      subtitle="Type or speak an idea and make a Greeniverse picture."
     >
       <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-[#1F7A38]/20 bg-[#E8F3E4] p-5">
         <label className="block text-sm text-[#1B3324]/80" htmlFor="picture-prompt">
@@ -64,20 +152,45 @@ const PromptPicture = () => {
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             rows={8}
-            maxLength={4000}
+            maxLength={MAX_PROMPT}
             spellCheck
+            disabled={audio.isRecording || isTranscribing}
             placeholder="A class selfie under the solar campus dome…"
-            className="mt-2 w-full rounded-xl border border-[#1F7A38]/30 bg-[#FFFEF8] px-3 py-3 text-base text-[#1B3324] placeholder:text-[#1B3324]/45 focus:border-[#1F7A38] focus:outline-none focus:ring-2 focus:ring-[#1F7A38]/30"
+            className="mt-2 w-full rounded-xl border border-[#1F7A38]/30 bg-[#FFFEF8] px-3 py-3 text-base text-[#1B3324] placeholder:text-[#1B3324]/45 focus:border-[#1F7A38] focus:outline-none focus:ring-2 focus:ring-[#1F7A38]/30 disabled:opacity-70"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                 event.currentTarget.form?.requestSubmit()
               }
             }}
           />
-          <span className="mt-1 block text-right text-xs text-[#3F5A48]">{prompt.length} / 4000</span>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => void handleMicToggle()}
+              disabled={micBusy && !audio.isRecording}
+              aria-pressed={audio.isRecording}
+              aria-label={micLabel}
+              className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition ${
+                audio.isRecording
+                  ? 'border-[#B42318] bg-[#B42318] text-white'
+                  : 'border-[#1F7A38]/40 bg-[#FFFEF8] text-[#1F7A38] hover:border-[#1F7A38] hover:bg-[#1F7A38]/10'
+              } disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block h-3 w-3 rounded-full ${
+                  audio.isRecording ? 'animate-pulse bg-white' : isTranscribing ? 'animate-pulse bg-[#1F7A38]' : 'bg-[#1F7A38]'
+                }`}
+              />
+              {micLabel}
+            </button>
+            <span className="text-xs text-[#3F5A48]">
+              {prompt.length} / {MAX_PROMPT}
+            </span>
+          </div>
         </label>
 
-        <fieldset disabled={isGenerating}>
+        <fieldset disabled={isGenerating || audio.isRecording || isTranscribing}>
           <legend className="text-sm text-[#1B3324]/80">Picture shape</legend>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {ORIENTATIONS.map((option) => {
@@ -114,7 +227,7 @@ const PromptPicture = () => {
 
         <button
           type="submit"
-          disabled={isGenerating}
+          disabled={isGenerating || audio.isRecording || isTranscribing}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1F7A38] bg-[#1F7A38] font-semibold text-white hover:bg-[#186830] disabled:border-[#1F7A38]/40 disabled:bg-[#1F7A38]/40"
         >
           {isGenerating && (
@@ -128,7 +241,18 @@ const PromptPicture = () => {
         </button>
       </form>
 
-      {error && <ErrorBanner error={error} onRetry={() => document.querySelector('form')?.requestSubmit()} />}
+      {error && (
+        <ErrorBanner
+          error={error}
+          onRetry={() => {
+            if (error.code === 'MIC_PERMISSION_DENIED' || error.code === 'AUDIO_MISSING' || error.code === 'TRANSCRIBE_EMPTY') {
+              void handleMicToggle()
+              return
+            }
+            document.querySelector('form')?.requestSubmit()
+          }}
+        />
+      )}
 
       {isGenerating && (
         <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-[#1B3324]/12 bg-[#FFFEF8] p-6">

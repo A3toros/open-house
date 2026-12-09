@@ -6,9 +6,14 @@ const DEFAULT_HEADERS = {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
 const DEFAULT_TIMEOUT_MS = 20000
+const TRANSCRIBE_TIMEOUT_MS = 60000
 const GENERATE_TIMEOUT_MS = 120000
 
-const timeoutFor = (path: string) => (path.startsWith('/prompt-picture') ? GENERATE_TIMEOUT_MS : DEFAULT_TIMEOUT_MS)
+const timeoutFor = (path: string) => {
+  if (path.startsWith('/prompt-picture')) return GENERATE_TIMEOUT_MS
+  if (path.startsWith('/transcribe')) return TRANSCRIBE_TIMEOUT_MS
+  return DEFAULT_TIMEOUT_MS
+}
 
 const request = async <T>(path: string, init: RequestInit): Promise<T> => {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {

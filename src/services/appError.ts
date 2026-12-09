@@ -50,6 +50,24 @@ const CLIENT_ERRORS: Record<string, Omit<AppErrorDetails, 'code' | 'status'>> = 
     reason: 'The prompt box was empty.',
     action: 'Type an idea, then tap Make picture.',
   },
+  MIC_PERMISSION_DENIED: {
+    title: 'Microphone access blocked',
+    message: 'This kiosk cannot hear you until the mic is allowed.',
+    reason: 'The browser denied or could not open the microphone.',
+    action: 'Allow the microphone for this site, then tap the mic again.',
+  },
+  AUDIO_MISSING: {
+    title: 'No recording to transcribe',
+    message: 'The kiosk did not capture any microphone audio.',
+    reason: 'Recording stopped without usable audio.',
+    action: 'Tap the mic, speak your idea, then tap the mic again to stop.',
+  },
+  TRANSCRIBE_EMPTY: {
+    title: 'Nothing was heard',
+    message: 'Speech-to-text came back empty.',
+    reason: 'No words were recognized in the recording.',
+    action: 'Speak a little louder or closer to the mic, then try again.',
+  },
   UNKNOWN: {
     title: 'Something went wrong',
     message: 'The kiosk could not finish this action.',

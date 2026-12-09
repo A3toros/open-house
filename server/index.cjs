@@ -20,6 +20,7 @@ const generateHits = new Map()
 
 const FUNCTION_FILES = {
   'prompt-picture': '../functions/prompt-picture',
+  transcribe: '../functions/transcribe',
   gallery: '../functions/gallery',
   'photo-booth': '../functions/photo-booth',
   'superhero-portrait': '../functions/superhero-portrait',
