@@ -18,7 +18,7 @@ const ORIENTATIONS: Array<{ id: PictureOrientation; label: string }> = [
 ]
 
 const MAX_PROMPT = 4000
-const MAX_RECORD_MS = 60000
+const MAX_RECORD_MS = 120000
 
 const mergeTranscript = (current: string, transcript: string) => {
   const next = transcript.trim()
@@ -42,6 +42,7 @@ const PromptPicture = () => {
   const [expanded, setExpanded] = useState(false)
   const recordTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const finishingRef = useRef(false)
+  const finishRecordingRef = useRef<() => Promise<void>>(async () => undefined)
 
   useEffect(() => {
     return () => {
@@ -87,6 +88,8 @@ const PromptPicture = () => {
     }
   }
 
+  finishRecordingRef.current = finishRecording
+
   const handleMicToggle = async () => {
     if (isGenerating || isTranscribing) return
     setError(undefined)
@@ -98,8 +101,9 @@ const PromptPicture = () => {
 
     try {
       await audio.startRecording()
+      if (recordTimer.current !== null) window.clearTimeout(recordTimer.current)
       recordTimer.current = window.setTimeout(() => {
-        void finishRecording()
+        void finishRecordingRef.current()
       }, MAX_RECORD_MS)
     } catch {
       setError(appErrorFromCode('MIC_PERMISSION_DENIED'))

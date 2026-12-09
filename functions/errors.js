@@ -90,7 +90,7 @@ const ERRORS = {
     title: 'The recording is too long',
     message: 'That microphone recording is larger than the kiosk can send.',
     reason: 'The audio was over the 8 MB size limit.',
-    action: 'Record a shorter idea (under about 60 seconds), then try again.',
+    action: 'Record a shorter idea (under about 2 minutes), then try again.',
   },
   TRANSCRIBE_EMPTY: {
     status: 400,

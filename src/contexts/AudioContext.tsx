@@ -19,52 +19,86 @@ const AudioContext = createContext<AudioContextValue | null>(null)
 export const AudioProvider = ({ children }: { children: ReactNode }) => {
   const mediaRecorder = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
+  const isRecordingRef = useRef(false)
+  const permissionRef = useRef<PermissionState>('prompt')
   const [state, setState] = useState<AudioState>({ isRecording: false, permission: 'prompt' })
+
+  const ensureRecorder = useCallback(async () => {
+    const existing = mediaRecorder.current
+    const liveTracks = existing?.stream.getAudioTracks().some((track) => track.readyState === 'live')
+    if (existing && liveTracks) return existing
+
+    existing?.stream.getTracks().forEach((track) => track.stop())
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const recorder = new MediaRecorder(stream)
+    mediaRecorder.current = recorder
+    return recorder
+  }, [])
 
   const requestPermission = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      mediaRecorder.current = new MediaRecorder(stream)
+      await ensureRecorder()
+      permissionRef.current = 'granted'
       setState((prev) => ({ ...prev, permission: 'granted', error: undefined }))
     } catch (error) {
+      permissionRef.current = 'denied'
       setState((prev) => ({ ...prev, permission: 'denied', error: (error as Error).message }))
+      throw error
     }
-  }, [])
+  }, [ensureRecorder])
 
   const startRecording = useCallback(async () => {
-    if (state.permission !== 'granted') {
+    if (permissionRef.current !== 'granted') {
       await requestPermission()
     }
-    if (!mediaRecorder.current) {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      mediaRecorder.current = new MediaRecorder(stream)
-    }
+
+    const recorder = await ensureRecorder()
+    if (recorder.state === 'recording') return
+
     chunks.current = []
-    mediaRecorder.current.ondataavailable = (event) => {
+    recorder.ondataavailable = (event) => {
       if (event.data.size > 0) {
         chunks.current.push(event.data)
       }
     }
-    mediaRecorder.current.start()
+    recorder.start()
+    isRecordingRef.current = true
     setState((prev) => ({ ...prev, isRecording: true, error: undefined }))
-  }, [requestPermission, state.permission])
+  }, [ensureRecorder, requestPermission])
 
   const stopRecording = useCallback(async () => {
-    if (!mediaRecorder.current || state.isRecording === false) return state.lastBlob
+    const recorder = mediaRecorder.current
+    if (!recorder || !isRecordingRef.current) {
+      return undefined
+    }
 
-    await new Promise<void>((resolve) => {
-      if (!mediaRecorder.current) return resolve()
-      mediaRecorder.current.onstop = () => resolve()
-      mediaRecorder.current.stop()
+    if (recorder.state === 'inactive') {
+      isRecordingRef.current = false
+      setState((prev) => ({ ...prev, isRecording: false }))
+      return undefined
+    }
+
+    const blob = await new Promise<Blob>((resolve) => {
+      recorder.onstop = () => {
+        resolve(new Blob(chunks.current, { type: recorder.mimeType || 'audio/webm' }))
+      }
+      recorder.stop()
     })
-    const blob = new Blob(chunks.current, { type: 'audio/webm' })
+
+    isRecordingRef.current = false
     setState((prev) => ({ ...prev, isRecording: false, lastBlob: blob }))
     return blob
-  }, [state.isRecording])
+  }, [])
 
   const reset = useCallback(() => {
-    setState({ isRecording: false, permission: state.permission, lastBlob: undefined })
-  }, [state.permission])
+    isRecordingRef.current = false
+    setState((prev) => ({
+      isRecording: false,
+      permission: permissionRef.current,
+      lastBlob: undefined,
+      error: prev.error,
+    }))
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -91,4 +125,3 @@ export const useAudio = () => {
   if (!ctx) throw new Error('useAudio must be used within an AudioProvider')
   return ctx
 }
-
